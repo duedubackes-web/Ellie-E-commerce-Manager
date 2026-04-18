@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ELLIE | E-commerce Finance</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;600;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <style>
+        body { 
+            font-family: 'Plus Jakarta Sans', sans-serif; 
+            background: linear-gradient(135deg, #fdf2f8 0%, #fce7f3 50%, #fbcfe8 100%);
+            min-height: 100vh;
+            color: #1e293b;
+        }
+        .glass { 
+            background: rgba(255, 255, 255, 0.75); 
+            backdrop-filter: blur(20px); 
+            border: 1px solid rgba(255, 255, 255, 0.5);
+            box-shadow: 0 20px 50px rgba(219, 39, 119, 0.1);
+        }
+        .btn-premium {
+            background: linear-gradient(135deg, #ec4899 0%, #be185d 100%);
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        .btn-premium:hover { transform: translateY(-2px); box-shadow: 0 10px 20px rgba(236, 72, 153, 0.3); }
+        .gradient-text {
+            background: linear-gradient(to right, #db2777, #9333ea);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+        .hidden { display: none; }
+    </style>
+</head>
+<body class="p-4 md:p-8">
+
+    <div id="dashboard" class="max-w-2xl mx-auto">
+        <header class="flex justify-between items-center mb-10">
+            <div>
+                <h1 class="text-4xl font-800 tracking-tighter gradient-text">ELLIE</h1>
+                <p class="text-[10px] uppercase tracking-[0.3em] font-semibold text-pink-400">Business Management</p>
+            </div>
+            <button onclick="transferToBank()" class="bg-white/60 hover:bg-white text-pink-600 border border-pink-200 px-4 py-2 rounded-full text-[10px] font-bold uppercase tracking-widest transition-all flex items-center gap-2 shadow-sm">
+                <i class="fas fa-university"></i> Transfer to Bank
+            </button>
+        </header>
+
+        <div class="grid grid-cols-2 gap-4 mb-6">
+            <div class="glass p-5 rounded-[2rem] border-pink-100">
+                <p class="text-[10px] uppercase font-bold text-pink-400 mb-1">Gross Sales</p>
+                <h3 id="total-in" class="text-xl font-bold text-slate-800">$ 0.00</h3>
+            </div>
+            <div class="glass p-5 rounded-[2rem] border-pink-100">
+                <p class="text-[10px] uppercase font-bold text-pink-400 mb-1">Expenses</p>
+                <h3 id="total-out" class="text-xl font-bold text-slate-500">$ 0.00</h3>
+            </div>
+        </div>
+
+        <div class="glass p-8 rounded-[2.5rem] text-center mb-8 border-white/80">
+            <span class="text-xs font-bold text-slate-400 uppercase tracking-widest">Available Balance</span>
+            <h2 id="net-profit" class="text-5xl font-extrabold text-slate-900 mt-2 tracking-tighter">$ 0.00</h2>
+        </div>
+
+        <section class="glass p-8 rounded-[2.5rem] mb-10">
+            <form id="finance-form" class="space-y-6">
+                <div class="space-y-4">
+                    <input type="text" id="desc" placeholder="Product name or expense description..." 
+                        class="w-full px-6 py-4 bg-white/60 rounded-2xl outline-none focus:ring-2 focus:ring-pink-400 border-none transition">
+                    
+                    <div class="grid grid-cols-2 gap-4">
+                        <input type="number" step="0.01" id="val" placeholder="Value ($)" 
+                            class="w-full px-6 py-4 bg-white/60 rounded-2xl outline-none focus:ring-2 focus:ring-pink-400 border-none transition">
+                        
+                        <select id="type" class="w-full px-6 py-4 bg-white/60 rounded-2xl outline-none border-none text-pink-600 font-bold cursor-pointer">
+                            <option value="in">Sale (+)</option>
+                            <option value="out">Expense (-)</option>
+                        </select>
+                    </div>
+                </div>
+                <button type="submit" class="w-full btn-premium text-white font-bold py-5 rounded-2xl shadow-lg uppercase tracking-widest text-xs">
+                    Register Transaction
+                </button>
+            </form>
+        </section>
+
+        <div class="space-y-4 mb-20">
+            <h4 class="text-xs font-bold text-pink-500 uppercase tracking-widest ml-2">Recent Activity</h4>
+            <div id="transaction-list" class="space-y-3"></div>
+        </div>
+    </div>
+
+    <script>
+        const form = document.getElementById('finance-form');
+        const list = document.getElementById('transaction-list');
+        const netDisplay = document.getElementById('net-profit');
+        const inDisplay = document.getElementById('total-in');
+        const outDisplay = document.getElementById('total-out');
+
+        let data = JSON.parse(localStorage.getItem('ellie_data_v2')) || [];
+
+        function updateUI() {
+            list.innerHTML = '';
+            let income = 0;
+            let outcome = 0;
+
+            data.forEach((item) => {
+                if(item.type === 'in') income += item.val;
+                else outcome += item.val;
+
+                const card = `
+                    <div class="glass p-5 rounded-[1.8rem] flex justify-between items-center border-l-4 ${item.type === 'in' ? 'border-pink-500' : 'border-slate-400'}">
+                        <div>
+                            <p class="font-bold text-sm text-slate-700">${item.desc}</p>
+                            <p class="text-[9px] font-bold text-pink-400 uppercase tracking-widest">${new Date(item.date).toLocaleDateString()}</p>
+                        </div>
+                        <p class="font-bold ${item.type === 'in' ? 'text-pink-600' : 'text-slate-500'}">
+                            ${item.type === 'out' ? '- ' : '+ '}${item.val.toLocaleString('en-US', {style: 'currency', currency: 'USD'})}
+                        </p>
+                    </div>
+                `;
+                list.insertAdjacentHTML('afterbegin', card);
+            });
+
+            const net = income - outcome;
+            netDisplay.innerText = net.toLocaleString('en-US', {style: 'currency', currency: 'USD'});
+            inDisplay.innerText = income.toLocaleString('en-US', {style: 'currency', currency: 'USD'});
+            outDisplay.innerText = outcome.toLocaleString('en-US', {style: 'currency', currency: 'USD'});
+            
+            localStorage.setItem('ellie_data_v2', JSON.stringify(data));
+        }
+
+        form.addEventListener('submit', (e) => {
+            e.preventDefault();
+            const desc = document.getElementById('desc').value;
+            const val = parseFloat(document.getElementById('val').value);
+            const type = document.getElementById('type').value;
+
+            if (!desc || isNaN(val)) return;
+
+            data.push({ desc, val, type, date: new Date() });
+            updateUI();
+            form.reset();
+        });
+
+        function transferToBank() {
+            let income = 0;
+            let outcome = 0;
+            data.forEach(i => i.type === 'in' ? income += i.val : outcome += i.val);
+            const balance = income - outcome;
+
+            if (balance <= 0) {
+                alert("No available balance to transfer.");
+                return;
+            }
+
+            if (confirm(`Transfer ${balance.toLocaleString('en-US', {style: 'currency', currency: 'USD'})} to your bank account?`)) {
+                data.push({
+                    desc: "BANK TRANSFER 🏦",
+                    val: balance,
+                    type: "out",
+                    date: new Date()
+                });
+                updateUI();
+                alert("Transfer successful! Your available balance is now $0.00");
+            }
+        }
+
+        updateUI();
+    </script>
+</body>
+</html>
